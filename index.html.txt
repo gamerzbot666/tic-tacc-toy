@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tic Tac Toe — Credit: Saksham</title>
+<style>
+  :root{
+    --bg1:#0b0420;
+    --bg2:#1a0f3a;
+    --accent:#6cf3ff;
+    --accent-2:#8a7bff;
+    --x-color:#ff5ea8;
+    --o-color:#59f0ff;
+    --glow: 0 0 10px rgba(140,110,255,.9),
+            0 0 25px rgba(140,110,255,.7),
+            0 0 45px rgba(140,110,255,.5);
+  }
+
+  /* Background */
+  body{
+    margin:0;
+    font-family: ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+    color:white;
+    background: radial-gradient(1200px 600px at 20% -10%, #2a1388 0%, transparent 60%),
+                radial-gradient(1000px 600px at 120% 10%, #7024d1 0%, transparent 60%),
+                linear-gradient(160deg,var(--bg1),var(--bg2));
+    min-height:100svh;
+    display:grid;
+    place-items:center;
+  }
+
+  .wrap{
+    width:min(92vw, 760px);
+    padding:18px;
+  }
+
+  /* Card look */
+  .card{
+    background: rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.04);
+    overflow:hidden;
+  }
+  .pad{ padding: clamp(18px, 3.5vw, 28px); }
+
+  /* Neon headline */
+  .title{
+    font-size: clamp(30px, 6vw, 56px);
+    line-height: 1;
+    letter-spacing: .5px;
+    margin:8px 0 18px;
+    text-shadow:
+      0 0 6px rgba(108,243,255,0.9),
+      0 0 18px rgba(108,243,255,0.6);
+  }
+
+  /* Buttons */
+  .btn{
+    display:inline-block;
+    padding:14px 22px;
+    border-radius:16px;
+    border:1px solid rgba(255,255,255,.18);
+    background: linear-gradient(180deg, rgba(108,243,255,.18), rgba(138,123,255,.18));
+    color:white; font-weight:700; letter-spacing:.4px;
+    cursor:pointer; user-select:none;
+    transition: transform .08s ease, box-shadow .2s ease, border-color .2s ease;
+    box-shadow: 0 6px 24px rgba(108,243,255,.18);
+    backdrop-filter: blur(6px);
+  }
+  .btn:hover{ transform: translateY(-1px); box-shadow: 0 10px 28px rgba(108,243,255,.28); }
+  .btn:active{ transform: translateY(0); }
+
+  .muted{ opacity:.8; font-size:14px; }
+
+  /* Screens */
+  .screen{ display:none; }
+  .screen.active{ display:block; }
+
+  /* Board area */
+  .hud{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    margin-bottom:16px; flex-wrap:wrap;
+  }
+  .badge{
+    padding:10px 14px; border-radius:12px;
+    border:1px solid rgba(255,255,255,.18);
+    background: linear-gradient(180deg, rgba(108,243,255,.12), rgba(138,123,255,.12));
+    box-shadow: inset 0 0 24px rgba(138,123,255,.18);
+    font-weight:700;
+  }
+  #turn span{ text-shadow: var(--glow); }
+
+  .board-wrap{
+    position:relative;
+    aspect-ratio: 1/1;
+    width:min(90vw, 520px);
+    margin: 0 auto 14px;
+    border-radius:24px;
+    padding: clamp(10px, 2.5vw, 18px);
+    background: rgba(255,255,255,.04);
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.06), 0 20px 50px rgba(0,0,0,.45);
+  }
+
+  .board{
+    position:relative;
+    width:100%; height:100%;
+    display:grid;
+    grid-template-columns: repeat(3,1fr);
+    grid-template-rows: repeat(3,1fr);
+    gap: clamp(8px, 2.2vw, 16px);
+    border-radius:18px;
+  }
+
+  .cell{
+    position:relative;
+    border-radius:18px;
+    display:grid; place-items:center;
+    cursor:pointer;
+    background: radial-gradient(120% 120% at 30% 20%, rgba(108,243,255,.2), rgba(138,123,255,.12) 35%, rgba(255,255,255,.06) 60%, rgba(255,255,255,.04) 100%);
+    box-shadow:
+      inset 0 0 0 2px rgba(255,255,255,.07),
+      inset 0 10px 30px rgba(108,243,255,.10),
+      0 8px 26px rgba(0,0,0,.35);
+    transition: transform .15s ease;
+    font-size: clamp(46px, 9.5vw, 80px);
+    font-weight: 900;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cell:hover{ transform: translateY(-2px); }
+  .cell.disabled{ cursor:not-allowed; opacity:.9; }
+  .cell .mark{
+    line-height: 1;
+    filter: drop-shadow(0 0 10px rgba(255,255,255,.18));
+  }
+  .mark.X{ color: var(--x-color); text-shadow: 0 0 10px rgba(255,94,168,.9), 0 0 24px rgba(255,94,168,.6); }
+  .mark.O{ color: var(--o-color); text-shadow: 0 0 10px rgba(89,240,255,.9), 0 0 24px rgba(89,240,255,.6); }
+
+  .cell.win{ box-shadow: inset 0 0 0 2px rgba(255,255,255,.24), 0 0 24px rgba(108,243,255,.45); }
+
+  /* Win lines overlay */
+  .win-line{
+    position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none;
+  }
+  .line{
+    position:absolute; background: linear-gradient(90deg, rgba(108,243,255,.15), rgba(108,243,255,1), rgba(108,243,255,.15));
+    box-shadow: 0 0 22px rgba(108,243,255,.8), 0 0 46px rgba(108,243,255,.55);
+    border-radius: 999px;
+    display:none;
+  }
+  .show .line{ display:block; }
+
+  /* Rows */
+  .r0{ left:5%; right:5%; height:6px; top:16.66%; }
+  .r1{ left:5%; right:5%; height:6px; top:49.9%; }
+  .r2{ left:5%; right:5%; height:6px; top:83.33%; }
+
+  /* Cols */
+  .c0{ top:5%; bottom:5%; width:6px; left:16.66%; }
+  .c1{ top:5%; bottom:5%; width:6px; left:49.9%; }
+  .c2{ top:5%; bottom:5%; width:6px; left:83.33%; }
+
+  /* Diagonals */
+  .d0, .d1{
+    left:50%; top:50%; width:140%; height:6px; transform-origin:center;
+  }
+  .d0{ transform: translate(-50%,-50%) rotate(45deg); }
+  .d1{ transform: translate(-50%,-50%) rotate(-45deg); }
+
+  /* Footer action row */
+  .actions{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .ghost{ background: transparent; }
+  .small{ padding:10px 14px; border-radius:12px; }
+
+  /* Footer credit on home */
+  .credit{
+    font-weight: 800;
+    color: #d9f1ff;
+    text-shadow:
+      0 0 8px rgba(108,243,255,.7),
+      0 0 18px rgba(138,123,255,.6);
+  }
+
+  /* Simple fade */
+  .fade{ animation: fade .35s ease both; }
+  @keyframes fade{ from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none} }
+
+  /* Prevent long-press menu on mobile */
+  *{ -webkit-touch-callout:none; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- HOME SCREEN -->
+    <section id="home" class="screen active card pad fade" aria-label="Home">
+      <div style="display:grid;grid-template-columns:1fr;justify-items:center;text-align:center;gap:16px">
+        <div class="credit">Credit: Saksham</div>
+        <h1 class="title">Tic Tac Toe</h1>
+        <p class="muted">Start dabate hi game shuru ho jayega. Two-Player (same device).</p>
+        <button id="startBtn" class="btn">Start Game</button>
+      </div>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="game" class="screen card pad" aria-label="Game">
+      <div class="hud">
+        <div id="turn" class="badge">Turn: <span>X</span></div>
+        <div id="status" class="badge" aria-live="polite">Good luck!</div>
+        <div class="actions">
+          <button id="resetBtn" class="btn small ghost" title="Restart current match">Restart</button>
+          <button id="homeBtn" class="btn small" title="Back to Home">Home</button>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="Tic Tac Toe board">
+          <!-- 9 cells -->
+          <!-- we’ll generate by JS if needed, but here static for clarity -->
+          <button class="cell" data-idx="0" role="gridcell" aria-label="cell 1"></button>
+          <button class="cell" data-idx="1" role="gridcell" aria-label="cell 2"></button>
+          <button class="cell" data-idx="2" role="gridcell" aria-label="cell 3"></button>
+          <button class="cell" data-idx="3" role="gridcell" aria-label="cell 4"></button>
+          <button class="cell" data-idx="4" role="gridcell" aria-label="cell 5"></button>
+          <button class="cell" data-idx="5" role="gridcell" aria-label="cell 6"></button>
+          <button class="cell" data-idx="6" role="gridcell" aria-label="cell 7"></button>
+          <button class="cell" data-idx="7" role="gridcell" aria-label="cell 8"></button>
+          <button class="cell" data-idx="8" role="gridcell" aria-label="cell 9"></button>
+
+          <!-- Win lines overlay -->
+          <div id="winLines" class="win-line">
+            <div class="line r0"></div><div class="line r1"></div><div class="line r2"></div>
+            <div class="line c0"></div><div class="line c1"></div><div class="line c2"></div>
+            <div class="line d0"></div><div class="line d1"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align:center" class="muted">Two Player • X starts • Restart for a new match</div>
+    </section>
+  </div>
+
+<script>
+  const home   = document.getElementById('home');
+  const game   = document.getElementById('game');
+  const start  = document.getElementById('startBtn');
+  const homeBtn= document.getElementById('homeBtn');
+  const reset  = document.getElementById('resetBtn');
+  const boardEl= document.getElementById('board');
+  const cells  = Array.from(document.querySelectorAll('.cell'));
+  const turnEl = document.querySelector('#turn span');
+  const status = document.getElementById('status');
+  const winLines = document.getElementById('winLines');
+
+  const WINS = [
+    [0,1,2,'r0'], [3,4,5,'r1'], [6,7,8,'r2'],
+    [0,3,6,'c0'], [1,4,7,'c1'], [2,5,8,'c2'],
+    [0,4,8,'d0'], [2,4,6,'d1']
+  ];
+
+  let state, player, locked;
+
+  function setScreen(showGame){
+    home.classList.toggle('active', !showGame);
+    game.classList.toggle('active',  showGame);
+  }
+
+  function init(){
+    state  = Array(9).fill('');
+    player = 'X';
+    locked = false;
+    turnEl.textContent = player;
+    status.textContent = 'Good luck!';
+    cells.forEach(c=>{
+      c.innerHTML = '';
+      c.classList.remove('disabled','win');
+      c.disabled = false;
+    });
+    winLines.classList.remove('show');
+    // hide all lines
+    winLines.querySelectorAll('.line').forEach(l=>l.style.display='none');
+  }
+
+  function placeMark(idx){
+    if(locked || state[idx]) return;
+    state[idx] = player;
+
+    const el = cells[idx];
+    el.innerHTML = `<span class="mark ${player}">${player}</span>`;
+    el.classList.add('disabled');
+    el.disabled = true;
+
+    const result = check();
+    if(result) return end(result);
+
+    // switch turn
+    player = (player === 'X') ? 'O' : 'X';
+    turnEl.textContent = player;
+    status.textContent = 'Playing...';
+  }
+
+  function check(){
+    // win?
+    for(const [a,b,c,cls] of WINS){
+      if(state[a] && state[a]===state[b] && state[b]===state[c]){
+        return { type:'win', winner: state[a], cells:[a,b,c], line:cls };
+      }
+    }
+    // draw?
+    if(state.every(v => v)) return { type:'draw' };
+    return null;
+  }
+
+  function end(res){
+    locked = true;
+    if(res.type==='win'){
+      status.textContent = `Winner: ${res.winner}!`;
+      res.cells.forEach(i => cells[i].classList.add('win'));
+      // show win line
+      winLines.classList.add('show');
+      const line = winLines.querySelector('.'+res.line);
+      if(line) line.style.display='block';
+    } else {
+      status.textContent = 'Game Draw!';
+    }
+  }
+
+  // Events
+  start.addEventListener('click', ()=>{ setScreen(true); init(); });
+  homeBtn.addEventListener('click', ()=>{ setScreen(false); init(); });
+  reset.addEventListener('click', init);
+  cells.forEach(cell=>{
+    cell.addEventListener('click', ()=> placeMark(+cell.dataset.idx));
+  });
+
+  // Load: show home first
+  setScreen(false);
+</script>
+</body>
+</html>
